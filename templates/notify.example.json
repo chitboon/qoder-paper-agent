@@ -1,0 +1,5 @@
+{
+  "_comment": "Copy this file to ~/.config/qoder-paper/notify.json and paste the real key there. Never put the key in this file: the repo is the audit trail and gets pushed. Server酱 sendkey looks like SCTxxxxxTxxxxxx and comes from https://sct.ftqq.com ; a WeCom group robot webhook key is the ?key= value of its webhook URL.",
+  "channel": "serverchan",
+  "key": "PASTE-SENDKEY-HERE"
+}

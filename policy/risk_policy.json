@@ -1,0 +1,317 @@
+{
+ "_source_sha256": "e0f7b9213b4f8b8d5f68e6ed66ffd47c8f396502b029ce8c05cd2df2ed0489c2",
+ "account": {
+  "acc_id": "5829933",
+  "account_type": 2,
+  "live_trading_forbidden": true,
+  "market_id": 100,
+  "must_contain_title": "Challenge",
+  "on_assertion_failure": "HALT_ACK",
+  "record_market_value": 2
+ },
+ "autonomy": {
+  "after_open_human_action": "flatten_only",
+  "direct_plan_edit_requires_reseal": true,
+  "execution_start_sgt": "22:30",
+  "manual_flatten_script": "scripts/flatten.py",
+  "mode": "auto_approved_within_shell",
+  "plan_edit_path": "standing_constraints_regenerate",
+  "plan_seal_time_sgt": "21:15",
+  "review_skipped_gross_ladder_pct": [
+   60,
+   40,
+   0
+  ],
+  "seal_is_over_file_bytes": true,
+  "shorting_allowed": false,
+  "veto_window_sgt": [
+   "21:15",
+   "22:30"
+  ]
+ },
+ "breakers": {
+  "buying_power_formula": "max_power_long - gross - hold",
+  "buying_power_formula_verified": "max_power_long = balance + total_asset",
+  "daily_loss_pct_nav": {
+   "state": "HALT_NIGHT",
+   "value": 4.0
+  },
+  "drawdown_from_peak_pct": {
+   "state": "HALT_ACK",
+   "value": 6.0
+  },
+  "flatten_states": [
+   "CIRCUIT_HALT_PLATFORM",
+   "STOP_COMPETITION"
+  ],
+  "free_buying_power_floor_pct_nav": 40,
+  "nav_floor_amber_usd": 97000,
+  "nav_floor_halt_usd": 94000,
+  "nav_floor_stop_competition_usd": 90000,
+  "precedence": "strict_rank_but_evaluate_all",
+  "short_cover_reserve": 0.5,
+  "weekly_loss_pct_nav": {
+   "state": "HALT_ACK_WEEKLY",
+   "value": 5.5
+  }
+ },
+ "credits": {
+  "cache_scope": "research_inputs_only",
+  "demo_must_cost_zero": true,
+  "estimated_remaining_formula": "B0 - total_spent",
+  "exception_runs_per_night_max": 2,
+  "fallback_mode_on_exhaustion": "documentation",
+  "ledger_file": "journal/credits.jsonl",
+  "model_policy": {
+   "journal": {
+    "context": "200k",
+    "model": "qmodel_latest_preview",
+    "price_factor": 0.1
+   },
+   "max_price_factor_for_scheduled_runs": 0.5,
+   "never_inherit_default_model": true,
+   "radar": {
+    "context": "200k",
+    "model": "qmodel_latest_preview",
+    "price_factor": 0.1
+   }
+  },
+  "monitoring_transport": {
+   "note": "PRD \u00a75.6B's '~2-4 credits/night' was computed for option B and is invalid under option A; recalibrate at M0",
+   "on_option_b_activated": "set this field to code_and_recompute_budget",
+   "option_a_in_force": "agent_deployment",
+   "option_b_pursue": "moomoo_opend_or_cli",
+   "read_reply_max_age_seconds": 120,
+   "sentinel_cadence_minutes_option_a": 15,
+   "sentinel_cadence_minutes_option_b": 5
+  },
+  "nightly_model_run_cap": 30,
+  "no_auto_retry_failed_runs": true,
+  "projected_remaining_formula": "estimated_remaining - projected_nightly_burn",
+  "reserve_locked": 375,
+  "seal_requires_projected_remaining_gte": 375,
+  "starting_balance_asof": null,
+  "starting_balance_manual": null,
+  "total_spent_formula": "sum(usage)"
+ },
+ "exposure": {
+  "cash_floor_pct_holiday_eve": 50,
+  "cash_target_pct": [
+   10,
+   100
+  ],
+  "max_concurrent_positions": 12,
+  "max_gross_pct_nav": 90,
+  "max_sector_pct_nav": 35,
+  "max_single_name_pct_nav": 15,
+  "net_range_pct": [
+   -40,
+   90
+  ],
+  "no_averaging_down": true
+ },
+ "fail_closed": {
+  "buying_power_evaluated_only_when_quiescent": true,
+  "nav_formula_reconciliation_assert": "abs(total_asset - (balance + hold + long_mv - abs(short_mv))) < 0.01",
+  "nav_hold_is_asset_not_deduction": true,
+  "nav_mark_basis_verified": true,
+  "nav_risk_formula": "total_asset",
+  "nav_verified_formula": "total_asset = balance + hold + long_mv - abs(short_mv)",
+  "on_any_guardrail_that_cannot_measure": "reject",
+  "on_formula_validation_failure": "keep_guardrail_enabled_as_rejection",
+  "on_unverified_buying_power_formula": "no_dependent_trading",
+  "on_unverified_nav": "no_new_orders"
+ },
+ "fees": {
+  "basis": "fixed_confirmed_not_proportional",
+  "counted_in": "cash_delta_not_fill_price",
+  "fee_basis_points_observed": {
+   "usd_1342": 7.4,
+   "usd_268": 37,
+   "usd_5000": 2.0
+  },
+  "fill_price_model": "touch_plus_slippage",
+  "market_order_fee_unknown": true,
+  "min_edge_vs_cost_ratio": 10,
+  "min_order_notional_usd": 1000,
+  "per_order_usd_observed": 1.0,
+  "round_trip_cost_model": "entry + planned_exit + any_stop_legs + any_flatten"
+ },
+ "manual_cash": {
+  "enabled": true,
+  "max_notional_per_order_usd": 10000,
+  "max_stop_distance_pct": 15,
+  "max_stop_risk_pct_nav": 1.0,
+  "symbols": [
+   "ANT"
+  ]
+ },
+ "meta": {
+  "account_nav_at_freeze": 99996.19,
+  "frozen_at": "2026-11-18T22:05:00+08:00",
+  "frozen_before_first_strategic_fill": true,
+  "plumbing_cost_usd": -3.81,
+  "prior_plumbing_activity_disclosed": true,
+  "review_rounds_applied": [
+   1,
+   2,
+   3
+  ],
+  "source_prd": "PRD.md",
+  "version": 1
+ },
+ "options": {
+  "contract_type": [
+   "PUT",
+   "CALL"
+  ],
+  "direction": "long_or_cash_secured_short",
+  "exit_offset_pct": 5,
+  "lot_size": 100,
+  "max_expiry": "2026-12-31",
+  "max_open_premium_usd": 12000,
+  "max_premium_per_order_usd": 2500,
+  "min_days_to_expiry": 5,
+  "min_open_interest": 1000,
+  "short_contracts_per_order": 1,
+  "short_max_collateral_usd": 30000,
+  "stop_loss": "none_available",
+  "underlying_in_universe": true
+ },
+ "risk": {
+  "atr_basis": "percent",
+  "atr_period": 14,
+  "entry_limit_offset_max_pct": 0.5,
+  "expiry_sessions": {
+   "setup_a": 3,
+   "setup_b": 2
+  },
+  "gap_stress_atr_mult": 1.5,
+  "gap_stress_max_pct_nav": 5.0,
+  "max_new_positions_per_session": 8,
+  "risk_per_trade_pct_nav": 0.5,
+  "sizing_formula": "(NAV * 0.005) / stop_distance",
+  "stop_atr_mult": 1.0,
+  "stop_loss_budget_max_pct_nav": 4.5
+ },
+ "signals": {
+  "beta_window_daily_returns": 60,
+  "candidate_without_evidence": "drop",
+  "market_explained_moves_route_to": "regime_gate",
+  "min_citations_per_candidate": 1,
+  "setup_a": {
+   "direction": "continuation",
+   "evidence_window": "[-1 session, decision_timestamp]",
+   "min_abs_residual_atr_pct": 1.5,
+   "min_move_atr_pct": 1.5,
+   "requires_directional_capital_flow": true,
+   "requires_verified_catalyst": true
+  },
+  "setup_b": {
+   "direction": "fade",
+   "extension_invalidation_atr_pct": 1.0,
+   "min_abs_residual_atr_pct": 1.5,
+   "requires_large_residual": true,
+   "requires_zero_verified_catalysts": true,
+   "reversion_target_atr_pct": 0.5
+  }
+ },
+ "statistics": {
+  "classes": [
+   "PLUMBING",
+   "ACTIVITY_MIN",
+   "STRATEGIC"
+  ],
+  "excluded_from_signal_level": [
+   "PLUMBING",
+   "ACTIVITY_MIN"
+  ],
+  "in_account_level_metrics": [
+   "PLUMBING",
+   "ACTIVITY_MIN",
+   "STRATEGIC"
+  ],
+  "requires_account_to_strategy_reconciliation_line": true
+ },
+ "stop_execution": {
+  "escalation": "cancel_then_widen",
+  "escalation_max_rungs": 3,
+  "escalation_offset": "max(0.30%, 0.5 * ATR%)",
+  "leg_1": "marketable_limit",
+  "leg_1_offset": "max(0.15%, 0.25 * ATR%)",
+  "leg_1_protection_price_pct": 0.5,
+  "mechanism": "synthetic",
+  "order_type_market_supported": false,
+  "reconcile_pass_seconds": 30,
+  "risk_control_note": "slippage is bounded by protection price; distance-to-touch is NOT bounded once market orders are unavailable, so the ladder ceiling is the control",
+  "step_0_cancel_first": true,
+  "step_0_verify": "hold == 0 and qty_avbl == qty",
+  "stop_order_type_supported_by_broker": false,
+  "unarmed_trigger_action": "flatten"
+ },
+ "universe": {
+  "benchmark_index": [
+   "SPY",
+   "QQQ"
+  ],
+  "etfs": [
+   "SPY",
+   "QQQ",
+   "IWM",
+   "XLK",
+   "XLE",
+   "XLF"
+  ],
+  "exclusions": [
+   "futures",
+   "crypto",
+   "penny",
+   "IPO_lt_60d_sessions"
+  ],
+  "max_names": 23,
+  "max_spread_bps": 2,
+  "min_avg_dollar_volume_usd": 500000000,
+  "regime_gate_index": "SPY",
+  "stocks": [
+   "AAPL",
+   "MSFT",
+   "NVDA",
+   "GOOGL",
+   "AMZN",
+   "META",
+   "TSLA",
+   "AVGO",
+   "AMD",
+   "NFLX",
+   "JPM",
+   "GS",
+   "XOM",
+   "CVX",
+   "UNH",
+   "WMT",
+   "BE"
+  ]
+ },
+ "window": {
+  "closed": [
+   "nov26"
+  ],
+  "final_state_default": "flat",
+  "finals": "2026-12-08",
+  "gross_max_pct_by_nov27_close": 30,
+  "half_sessions": {
+   "nov27": "13:00 ET close"
+  },
+  "no_new_positions_after": "2026-11-27T12:00:00-05:00",
+  "submission_deadline": "2026-11-30",
+  "trading_days_remaining": [
+   "nov18",
+   "nov19",
+   "nov20",
+   "nov23",
+   "nov24",
+   "nov25",
+   "nov27"
+  ]
+ }
+}

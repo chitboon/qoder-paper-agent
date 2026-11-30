@@ -1,0 +1,660 @@
+# risk_policy.yaml — SINGLE SOURCE OF TRUTH for every risk number in this project.
+# Frozen at commit time; a value change requires a git commit with a reason in the
+# message and a journal entry. No prompt, agent, or script may contain a copy of
+# these numbers (PRD FR-3). The deterministic gate reads this file and nothing else.
+#
+# Provenance per PRD §5.2: [RULE] official · [PLATFORM] verified against Moomoo ·
+# [DERIVED] consequence · [PREFERENCE] our choice.
+# Status per COMPETITION_RULES §9 four-level taxonomy: every guardrail below is
+# SPECIFIED. None is implemented or tested as of this commit.
+
+meta:
+  version: 1
+  frozen_at: "2026-11-18T22:05:00+08:00"
+  frozen_before_first_strategic_fill: true          # AC-6
+  prior_plumbing_activity_disclosed: true          # AC-6 / PRD §11
+  plumbing_cost_usd: -3.81                         # measured, 9 orders, 4 fills
+  account_nav_at_freeze: 99996.19
+  source_prd: PRD.md
+  review_rounds_applied: [1, 2, 3]
+
+# ---------------------------------------------------------------- 1. Identity
+account:                              # [RULE] paper-only + [PLATFORM]
+  acc_id: "5829933"                   # G-1 exact string compare; never int, never loose
+  must_contain_title: "Challenge"     # G-1 runtime assertion (AND, not OR, not title-only)
+  account_type: 2
+  market_id: 100                      # G-2 request encoding
+  record_market_value: 2              # G-2 response encoding — BOTH must be accepted
+  live_trading_forbidden: true        # hard; no live acc_id may ever appear in this file
+  on_assertion_failure: HALT_ACK      # deliberate human edit required
+
+universe:                             # [PREFERENCE] — frozen with this commit
+  max_names: 23                       # AMENDED 2026-11-20 00:30 SGT with the BE entry
+                                      # below; policy.py refuses to load a universe
+                                      # longer than this, so the two edits are one edit
+  etfs:   [SPY, QQQ, IWM, XLK, XLE, XLF]
+  stocks: [AAPL, MSFT, NVDA, GOOGL, AMZN, META, TSLA, AVGO,
+           AMD, NFLX, JPM, GS, XOM, CVX, UNH, WMT, BE]
+  benchmark_index: [SPY, QQQ]         # both reported; never one alone
+  regime_gate_index: SPY
+  # AMENDED 2026-11-20 00:30 SGT — BE (Bloom Energy) added by operator instruction
+  # ("long BE call option at printed price"), and max_names raised with it because
+  # `policy._validate` counts names and would otherwise refuse to load. This is the
+  # THIRD universe/amendment in 26 hours, and it is recorded as a deviation from the
+  # freeze rather than as routine: AC-12 says the universe is fixed before the first
+  # strategic fill and any change is a logged amendment, never silent. What the
+  # measurements say, taken live rather than from memory:
+  #   [PLATFORM] quote_stock_quote(US.BE): last 175.67, day turnover $1.41B on 7.8M
+  #     shares, range 172.71-187.00, prev close 170.98 — so it clears the
+  #     `min_avg_dollar_volume_usd: 20,000,000` intent by ~70x on a single day.
+  #   [PLATFORM] Its option chain is real and deep (40-510 strikes, 29d monthly),
+  #     and IV is ~95%, which is the whole reason this name cannot be sized with the
+  #     old $500 bucket: 1 ATM lot is ~$2,035 = 2.0% of NAV, not 0.5%.
+  #   [VERIFIED] It was NOT already tradable here: `universe_symbols()` is the guard's
+  #     membership test, so before this edit an order on US.BE261218C175000 was
+  #     refused as "underlying not in universe" — the refusal was correct at the time
+  #     and is now superseded by instruction, not by evidence.
+  # AMENDED 2026-11-19 23:05 SGT by operator instruction ("option is allowed. Just
+  # do it"). `options` and `derivatives` were dropped; everything else in this list
+  # is unchanged. Basis for the change and what it does NOT settle:
+  #   [PLATFORM] sim_trade_max_buy_sell(US.NVDA261218P130000, acc 5829933) returned
+  #     max_cash_buy_qty_round_lot 757 and max_sell_short_qty 51 — the challenge
+  #     account is a market_id 100 US margin account and the platform's own tool
+  #     text scopes that market to "common shares/ETFs/options". The earlier note
+  #     that "the account exposes no derivatives" was a probe gap, not a finding.
+  #   [UNKNOWN] the organisers' T&Cs. Still not in hand; see COMPETITION_RULES §9.
+  # The exclusion is why the caps below exist at all: this instrument can lose its
+  # entire cost basis with no stop to catch it, and can be sold naked.
+  exclusions: [futures, crypto, penny, IPO_lt_60d_sessions]
+  min_avg_dollar_volume_usd: 500000000
+  max_spread_bps: 2
+
+# ------------------------------------------------------------- 2b. Options legs
+# Added 2026-11-19 with the universe amendment above. This is not a derivatives
+# risk system; it is the set of checks that hold for ONE leg at a time, placed by
+# a human who is awake. Anything marked GATE is a rule nothing enforces in code
+# yet, and is written down so the next reviewer can see the gap rather than infer
+# a control that is not there.
+options:
+  direction: long_or_cash_secured_short
+                                      # AMENDED 2026-11-20 00:05 SGT on the operator's
+                                      # instruction ("Amend policy to allow short puts",
+                                      # given after "sell put option for united health at
+                                      # printed price"). It was `long_only`.
+                                      # Enforced in broker._guard_option_order. A SELL of
+                                      # a contract is now legible in exactly two ways and
+                                      # anything else is refused:
+                                      #   text contains CLOSE -> reducing a long (no cap
+                                      #                          below applies to it)
+                                      #   text contains SHORT -> opening a short, bounded
+                                      #                          by the four short_* keys
+                                      #   neither             -> refused
+                                      # The reason a bound is needed at all is measured,
+                                      # not theoretical: `max_sell_short_qty = 51` on one
+                                      # NVDA strike. The account will take the obligation.
+  short_contracts_per_order: 1        # ENFORCED at submit.
+  short_max_collateral_usd: 30000     # ENFORCED at submit, and it is the OBLIGATION and
+                                      # not the premium: strike x lot_size x qty, all of
+                                      # it readable off the contract code, so no market
+                                      # data is needed to bound it. Set to 30% of the
+                                      # 99,994.90 NAV recorded in §15.7, rounded down.
+                                      #
+                                      # WHAT THIS BUYS AND WHAT IT COSTS, plainly,
+                                      # because the number is the whole argument:
+                                      #   UNH 2026-12-18 $280 put, quoted 1.89 with spot
+                                      #   332.44 (29 d, OI 2,874, IV 52%, delta -0.11):
+                                      #   credit $189, obligation $28,000 = 28% NAV,
+                                      #   break-even 278.11 = 16.4% below spot.
+                                      #   That is admissible. A second one is not, per
+                                      #   order — but nothing here stops a second order
+                                      #   5 minutes later (see NOT ENFORCED below).
+                                      #   Marked to zero it is a 28% NAV hit against a
+                                      #   `nav_floor_stop_competition_usd` that sits 6%
+                                      #   below where we are. One bad expiring week ends
+                                      #   the run. UNH moved -18.0% in five sessions to
+                                      #   get here (§15.11), which is the size of the gap
+                                      #   this instrument has no stop order for: G-6 does
+                                      #   not transfer, `stop_loss: none_available`, and
+                                      #   the monitor's arm path prices off equity ATR.
+                                      #   The bound IS the protection, taken before the
+                                      #   fill — so it is also the only thing standing
+                                      #   between this trade and the floor.
+                                      # NOT ENFORCED anywhere, and a human must check it
+                                      # at order time: (a) the AGGREGATE open short
+                                      # collateral — the guard is a pure function over
+                                      # one request and has no account state, so the cap
+                                      # above is per order, and N orders is N x 30k;
+                                      # (b) the discount vs the underlying's live print
+                                      # (15% OTM is the reason the premium is small, and
+                                      # a stale quote turns it into a 5% OTM sale for the
+                                      # same collateral); (c) `min_open_interest`, which
+                                      # is a fillability number the guard cannot see.
+  contract_type: [PUT, CALL]          # AMENDED 2026-11-20 00:15 SGT on "long googl call
+                                      # option at printed price". Calls were one line to
+                                      # allow and are now allowed — for the LONG side
+                                      # only, which is what makes this a small edit
+                                      # rather than the one above it: a bought call cannot
+                                      # lose more than the premium, and the premium is
+                                      # capped in dollars by max_premium_per_order_usd
+                                      # below. The short-side caps are keyed to a PUT's
+                                      # collateral (strike x lot) and a CALL has no
+                                      # upper bound on that number — writing a 310C on a
+                                      # book whose whole thesis is a 6% drawdown floor is
+                                      # exactly the trade that ends the run — so a CALL
+                                      # may be bought and may be closed, and the SHORT
+                                      # path stays a PUT path.
+                                      # What the cap then does: at 500 the only GOOGL
+                                      # Dec-18 strikes affordable on 2026-11-20 are 310
+                                      # (last 4.17 = $417) and further out. The
+                                      # at-the-money 290C printed 12.03 = $1,203 and is
+                                      # refused by the budget, not by the direction.
+  underlying_in_universe: true        # G-4 still applies: a put on a name we may not
+                                      # trade is still outside the frozen set.
+  lot_size: 100                       # [PLATFORM] contract_multiplier on every quote
+  max_expiry: "2026-12-31"            # [DERIVED] the run is judged on the window in
+                                      # §9; a contract alive past it is a mark nobody
+                                      # scores and a position nobody asked for
+  min_days_to_expiry: 5               # enforced — a weekly bought today is a theta
+                                      # sale, and the 8-day contract is the one the
+                                      # account would let us mistake for a hedge
+  min_open_interest: 1000             # GATE — the guard has no market data in scope
+                                      # NOT WAIVED, and tonight it is breached: the
+                                      # instrument the operator chose, US.BE261218C175000,
+                                      # has open_interest 552 and traded 55 contracts
+                                      # today. The liquid alternatives were 190C (OI
+                                      # 1,771, ~$1,388) and 200C (OI 4,241, ~$1,035).
+                                      # The screen stays at 1000 so the breach stays
+                                      # visible; the day the guard can read market data,
+                                      # this order becomes non-compliant on its face.
+  max_premium_per_order_usd: 2500     # AMENDED 2026-11-20 00:30 SGT from 500, on the
+                                      # operator's explicit choice of "1 lot 175C ATM,
+                                      # ~$2,035" after being shown that the ATM lot is
+                                      # 4x the bucket and that staying inside 500 buys
+                                      # only a ~1.5-sigma lottery ticket (240C, delta
+                                      # 0.15, +38% to break even). So this is a cap
+                                      # raised to fit a trade, which is the thing the
+                                      # risk-design half of the rubric punishes, and it
+                                      # is written down rather than smoothed over.
+                                      # What it means in risk terms: the original 500
+                                      # was 0.5% of NAV, deliberately equal to
+                                      # risk.risk_per_trade_pct_nav, because for a long
+                                      # option the premium paid IS the maximum loss.
+                                      # 2,500 is 2.5% of NAV — five times that budget,
+                                      # and above G-13's 2% bucket for the lowest equity
+                                      # tier. One ATM option lot can now cost more of
+                                      # the daily loss envelope (1.2% NAV) than the
+                                      # breaker is set to tolerate in a day, which the
+                                      # 500 bucket could not.
+                                      # Was: 0.5% of meta.account_nav_at_freeze, i.e.
+                                      # the same budget as risk.risk_per_trade_pct_nav.
+                                      # For a long option the premium paid IS the max
+                                      # loss, so the risk number and the spend number
+                                      # are the same number — which is why this cap is
+                                      # checked in dollars and not via stop distance.
+  max_open_premium_usd: 12000         # AMENDED 2026-11-20 21:55 SGT, 2,500 -> 12,000, on
+                                      # the operator's instruction "Except for ANT, the
+                                      # rest should be buy or selling put/call options"
+                                      # and their choice of "Buy Dec-18 calls": one
+                                      # contract per name on the hand-named seven. The
+                                      # seven quotes that fix the number (delayed tape,
+                                      # 21:40 SGT, 28 DTE, all OI >= 1,000) sum to 7,436
+                                      # premium: NVDA 150C 535, GOOGL 285C 695, AMZN 265C
+                                      # 640, TSLA 385C 1,500, META 600C 1,980, QQQ 660C
+                                      # 1,281, BE 200C 805. 12,000 is 7,436 plus the
+                                      # existing book's ~1,183 of live long premium plus
+                                      # headroom for one repricing at the open, and it
+                                      # is 11.8% of NAV. Max loss is the premium paid;
+                                      # the 7,436 is the whole of what tonight can lose
+                                      # on these legs, against a 4.0% daily breaker.
+                                      # It stays UNENFORCED (task #20): the aggregate
+                                      # is checked by a human reading the account, which
+                                      # is why the per-leg print-out names the gap.
+                                      # GATE — totals need account state; was 1000,
+                                      # raised only so it stays >= one permitted order,
+                                      # since a per-order cap above the open cap makes
+                                      # the open cap unspendable. STILL UNENFORCED, and
+                                      # it is already breached on the live book: at
+                                      # 00:30 SGT the account marks NVDA 261218 P130 x2
+                                      # at 400 and GOOGL 261218 C310 x1 at 383, so the
+                                      # BE ATM lot (~2,035 premium) takes open cost to
+                                      # ~2,818 against a 2,500 ceiling. That is the
+                                      # number to enforce BEFORE any fourth leg, and it
+                                      # is the reason "one leg at a time, placed by an
+                                      # awake human" is now three legs in four hours.
+  exit_offset_pct: 5                  # [PLATFORM-derived] the §4 ladder is wrong for a
+                                      # contract: rung 1 sits 0.15% through the trigger
+                                      # and the protection bound forbids 0.5%, against
+                                      # a book that is several percent wide. An exit
+                                      # priced that way rests, never fills, and the
+                                      # flatten lever would report success while the
+                                      # leg stayed open. Widening is capped instead by
+                                      # escalation_max_rungs.
+  stop_loss: none_available           # G-6 does not transfer: there is no ATR-based
+                                      # stop distance on a wasting instrument. The
+                                      # protection is the cap above, taken before the
+                                      # fill rather than after it. NOT wired into the
+                                      # monitor's arm path, which still prices a stop
+                                      # off equity ATR — an option leg is defended
+                                      # only by the fact that its loss is bounded at
+                                      # the premium.
+
+# ------------------------------------------- 2c. Operator-directed cash legs
+# Added 2026-11-20 01:15 SGT by operator instruction ("buy ant at 100, 100
+# shares", then the explicit choice to build the path rather than take a
+# compliant substitute). This is the FOURTH deviation from the universe freeze
+# in under 27 hours and is recorded as a deviation, not as routine (AC-12).
+# What it is: a hand-sized cash leg that is allowed to name a symbol outside
+# `universe.stocks`, and is bounded instead by a dollar ceiling and a
+# hand-set stop. What it is NOT: a plan leg. `gate.apply_leg_filters` still
+# rejects any non-universe candidate, so the nightly model cannot reach these
+# symbols and cannot inherit these caps — the only way through is
+# `scripts/cash_leg.py`, whose order text must carry the `manual-cash`
+# marker, which `broker.guard_request` checks at submit.
+# The measurement that made this necessary, taken live rather than assumed:
+#   [PLATFORM] sim_trade_max_buy_sell(US.ANT, $100, BUY) ->
+#     max_cash_buy_qty_round_lot 993. The venue accepts the order, so the
+#     obstacle is entirely ours.
+#   [PLATFORM] quote_cur_kline(US.ANT, 30) returns ONE bar (2026-11-19, the
+#     IPO). gate.wilder_atr_pct needs period+1 = 15 and raises GateError at
+#     1. Bar 15 lands about 2026-12-10, i.e. after the last tradeable session
+#     (2026-11-27), so there is no ATR stop available for this name inside the
+#     competition window at ANY point in it. That is the honest reason the leg
+#     carries a hand-set stop instead of the synthetic ATR one.
+#   [PREFERENCE] `universe.exclusions` still lists IPO_lt_60d_sessions and
+#     nothing in agent/ reads that token, so the exclusion never bound this
+#     order; saying so is the difference between a guardrail and a comment.
+manual_cash:
+  enabled: true                       # ENFORCED at submit: false -> every
+                                      # non-universe cash order is refused and
+                                      # universe orders are unaffected.
+  symbols: [ANT]                      # ENFORCED at submit, and deliberately a
+                                      # separate list from `universe.stocks`:
+                                      # adding ANT there would feed it to
+                                      # `cli bars`, where one short-of-15-bars
+                                      # symbol aborts the whole nightly batch.
+  max_notional_per_order_usd: 10000   # ENFORCED in cash_leg, and it is a
+                                      # SPEND ceiling (10.0% of NAV), which is
+                                      # why the operator's 100 sh @ 100 fits
+                                      # while 150 sh @ 100 does not. Not a
+                                      # second per-name cap: G-4's 15% still
+                                      # applies on top, against the name's
+                                      # TOTAL mark, not this leg alone.
+  max_stop_risk_pct_nav: 1.0          # ENFORCED in cash_leg: qty x |entry -
+                                      # stop| must fit this, so the hand-set
+                                      # stop sizes the leg in disguise. Measured,
+                                      # not rounded: at NAV 99,947.64 the ceiling
+                                      # is $999.48, and a 100-share leg therefore
+                                      # may not sit further than $9.99 from entry —
+                                      # so 90.00 is $10.00 and is REFUSED by this
+                                      # key by five cents. The ATR path budgets
+                                      # 0.5% (risk_per_trade), so this leg may
+                                      # cost the book twice a modelled leg's stop
+                                      # before it is stopped out, and 2.0% is the
+                                      # daily-loss breaker that halts the night.
+  max_stop_distance_pct: 15           # ENFORCED in cash_leg, and it is the
+                                      # OTHER side of the bound above: a cheap
+                                      # name bought in size can satisfy the
+                                      # dollar cap at a distance that is a
+                                      # fraction of the tape (1,000 sh @ $1
+                                      # allows $1,000 of risk = 100% of the
+                                      # position, so without this key the
+                                      # "stop" would be anywhere). On ANT's
+                                      # 100 sh @ 100 the dollar cap binds
+                                      # first, at 10% — the leg prints which
+                                      # one decided.
+
+# ---------------------------------------------------------------- 2. Exposure
+exposure:
+  max_concurrent_positions: 12        # G-3   AMENDED 2026-11-20 ~13:40 SGT under the same
+                                      # operator instruction, from the 8 set ~6 h earlier.
+                                      # The 8 was my own arithmetic error, not a further
+                                      # concession: `reduce_batch` counts names from
+                                      # `state.positions` ROWS, and §7.5 records that a
+                                      # closed position persists as a `qty 0` row, so the
+                                      # three option legs already held occupy three of the
+                                      # eight slots whether or not they are closed. That
+                                      # left 5 entry slots x the 15% per-name cap = 75% of
+                                      # NAV — the 90% ceiling Amendment D claims to have
+                                      # opened was still unreachable by fifteen points.
+                                      # 3 held + 6 entries x 15% = the 90% that was asked
+                                      # for. Name count is the only lever that gets there
+                                      # without widening concentration (G-4) or the loss
+                                      # ladder (§5). More slots also means more names can
+                                      # be open on a bad night: at 9 x 15% the book is at
+                                      # its own ceiling by construction.
+                                      # AMENDED AGAIN 2026-11-20 ~19:46 SGT, 9 -> 12, on the
+                                      # operator's rework instruction ("focus on these
+                                      # counters only": NVDA, ANT, GOOGL, AMZN, TSLA, META,
+                                      # BE, QQQ). At 9 the ceiling was the binding cap, not
+                                      # the exposure caps: 3 option rows + 7 named equities
+                                      # = 10 rows, so `reduce_batch` refused one named leg
+                                      # outright and the batch landed at 65% of NAV. The
+                                      # three held option legs are not discretionary size —
+                                      # they occupy slots whether or not the operator wants
+                                      # another name. 12 = 3 held + 8 named + 1 slot of
+                                      # rotation headroom, because §7.5's flat `qty 0` rows
+                                      # count against this key.
+                                      # WHAT THIS DOES NOT DO: it does not widen any loss
+                                      # bound. Every entry still risks
+                                      # `risk_per_trade_pct_nav` (0.5% of NAV) to its stop,
+                                      # and G-19's gap-stress budget (5% of NAV across the
+                                      # batch) still decides how many of the 12 can be open
+                                      # at once. On this basket that budget, not this key,
+                                      # is what fills up first.
+  max_single_name_pct_nav: 15         # G-4   [PREFERENCE] — UNCHANGED on purpose. This
+                                      # is the one number that decides whether a 90% book
+                                      # is eight positions or three, and concentration is
+                                      # the failure mode this amendment does not need.
+  max_sector_pct_nav: 35              # G-4a  [PREFERENCE], via quote_owner_plate
+  max_gross_pct_nav: 90               # G-5/G-22 AMENDED from 80, and it only binds at all
+                                      # because net_range_pct moved with it (see below).
+                                      # The old comment here — "capacity (200k) is NOT
+                                      # permission" — is the sentence this amendment
+                                      # weakens, and it should be read by whoever reviews
+                                      # the risk-design half of the rubric.
+  net_range_pct: [-40, 90]            # G-5; short legs dormant (G-28). AMENDED from
+                                      # [-40, 20]. THIS is the real exposure ceiling:
+                                      # with shorting off, net == gross, so the frozen
+                                      # +20% capped the book at 20% of NAV no matter what
+                                      # max_gross said, and `gate.exposure_budgets` sizes
+                                      # off this number. Raising it to 90 is a reversal of
+                                      # PRECOMMITMENT.md §2 ("long/flat with a high cash
+                                      # floor, not structurally long", first strategic
+                                      # risk at 25% size), which is amended alongside it.
+                                      # WHAT IT COSTS, measured before the edit rather
+                                      # than after: NAV 100,426.93, halt floor 94,000 =
+                                      # 6.4% of room. A 90% sleeve loses 2.0% of NAV on a
+                                      # 2.2% market move, 4.0% on 4.4%, 6.4% on 7.1%.
+                                      # NVDA / GOOGL / AMZN moved 3.3% / 3.5% / 3.9% in the
+                                      # session before this was written, so a single repeat
+                                      # is inside the amended daily breaker and past the
+                                      # unamended one. That is the whole argument for
+                                      # 60-65%, made once, and overruled by instruction.
+  cash_target_pct: [10, 100]          # G-12 — DERIVED, not chosen: `policy._validate`
+                                      # demands cash_lo >= 100 - net_hi and
+                                      # 100 - cash_lo <= net_hi while shorting is shut, so
+                                      # at net_hi 90 the only admissible floor is 10. The
+                                      # [80, 100] band was the derived consequence of the
+                                      # old +20% ceiling; the amendment that moved the
+                                      # ceiling moved this, which is the "amend net_range
+                                      # deliberately" path its own comment named.
+                                      # `cash_floor_pct_holiday_eve: 50` would sit ABOVE
+                                      # this floor and become the binding constraint before
+                                      # Thanksgiving (2026-11-26; last session 11-27) — but
+                                      # nothing in agent/ reads that key, so it is prose and
+                                      # the 90% book carries a four-day weekend gap with no
+                                      # cash floor at all. See task #21.
+  cash_floor_pct_holiday_eve: 50      # G-12: non-binding while long-only (80% > 50%);
+                                      # kept because it becomes live if shorting opens
+  no_averaging_down: true             # G-13 hard reject
+
+# ---------------------------------------------------------------- 3. Per-trade risk
+risk:
+  atr_period: 14                      # Wilder, daily bars, US calendar days
+  atr_basis: percent                  # DIMENSION RULE (round-3 item 5): return
+                                      # comparisons use ATR%; price levels use dollar ATR.
+                                      # No mixing. Unit test must include a mixed fixture
+                                      # that is expected to fail.
+  stop_atr_mult: 1.0                  # G-6
+  risk_per_trade_pct_nav: 0.5
+  sizing_formula: "(NAV * 0.005) / stop_distance"   # then capped by G-4/G-5/G-20
+  gap_stress_atr_mult: 1.5            # G-19 — MODELLED SCENARIO, not a loss bound
+  gap_stress_max_pct_nav: 5.0         # AMENDED 2026-11-20 from 3.5 with the exposure
+                                      # ceiling. `gate` tests a batch's modelled gap loss
+                                      # against this, and 3.5% of NAV is a 3.9% move on a
+                                      # 90% sleeve — so the old number rejected the book
+                                      # the new ceiling permits. risk_per_trade_pct_nav is
+                                      # deliberately NOT raised: 0.5% per leg x 8 legs =
+                                      # 4.0% of NAV of modelled stop risk, which is the
+                                      # arithmetic that keeps this amendment inside the
+                                      # 94,000 halt floor instead of merely near it.
+  stop_loss_budget_max_pct_nav: 4.5   # G-18 — BUDGET, not a bound. AMENDED from 2.0, and
+                                      # it had to move: at 2.0 the day's stop budget was
+                                      # half the risk of a fully-sized 8-leg batch, so the
+                                      # monitor's arm path (monitor.py:195) ran out of
+                                      # budget after four legs and stopped defending the
+                                      # rest. A stop budget that stops mid-batch is worse
+                                      # than no stop budget, because it looks like cover.
+  max_new_positions_per_session: 8    # FR-2 silence is a valid output. AMENDED from 3:
+                                      # three names per session cannot reach a 90% book in
+                                      # the four sessions left, so the deployment would
+                                      # have been decided by calendar rather than by the
+                                      # gate. The other half of FR-2 — that zero is a
+                                      # permitted answer — is unchanged and untested.
+  expiry_sessions: {setup_a: 3, setup_b: 2}
+  entry_limit_offset_max_pct: 0.5     # [DERIVED] how far an entry limit may sit from
+                                      # the reference price. The research layer names a
+                                      # setup; it does not name the price we pay. Without
+                                      # a bound a stale quote becomes a fill 5% rich, and
+                                      # the fee/edge test cannot see it because it reads
+                                      # `price`, not `limit_price`. Same magnitude as
+                                      # stop_execution.leg_1_protection_price_pct.
+
+# ---------------------------------------------------------------- 4. Stops: the ONLY exit mechanism
+# [PLATFORM] the paper API has NO stop order type: order_type in {1 limit, 3 market}
+# only; aux_price null on every record; conditional/trailing exist solely on the
+# live endpoint (PRD §15.5 F1). Stops are therefore synthetic and two-legged.
+stop_execution:
+  mechanism: synthetic                # monitor computes trigger, then sends an order
+  # CORRECTED 22:30 SGT by §15.7 T-2: option_type 3 (Market) is REJECTED by the
+  # business layer (ret_code -5), with and without price. The v1 market-escalation
+  # leg was unimplementable. Exit is limit-only, cancel-first, widening.
+  order_type_market_supported: false
+  step_0_cancel_first: true           # MANDATORY. A resting sell reserves the whole
+                                      # position (qty_avbl 0, §15.7 T-9), so a second
+                                      # exit cannot be placed until the first is cancelled.
+  step_0_verify: "hold == 0 and qty_avbl == qty"
+  leg_1: marketable_limit
+  leg_1_offset: "max(0.15%, 0.25 * ATR%)"
+  leg_1_protection_price_pct: 0.5     # no worse than trigger ±0.5%
+  escalation: cancel_then_widen
+  escalation_offset: "max(0.30%, 0.5 * ATR%)"
+  escalation_max_rungs: 3             # each rung journaled; charged against stop_loss_budget
+  reconcile_pass_seconds: 30          # > measured 13–16 s state latency (§15.5 F2)
+  unarmed_trigger_action: flatten     # §8 — not a warning
+  stop_order_type_supported_by_broker: false   # documented as a fact, not a preference
+  risk_control_note: "slippage is bounded by protection price; distance-to-touch is NOT bounded once market orders are unavailable, so the ladder ceiling is the control"
+
+# ---------------------------------------------------------------- 5. Breakers
+breakers:
+  daily_loss_pct_nav: {value: 4.0, state: HALT_NIGHT}        # G-7
+                                      # AMENDED 2026-11-20 ~07:30 SGT from 2.0, in the same
+                                      # operator decision that raised net_range_pct to 90
+                                      # ("90%, amend breakers too"). The reason is in my
+                                      # own words from an hour earlier and I am not going to
+                                      # smooth it: on a 90% sleeve, 2.0% of NAV is a 2.2%
+                                      # market move, and the session before this edit moved
+                                      # 3.3-3.9% in three names — so the frozen breaker
+                                      # would have halted entries on the first ordinary
+                                      # session and left a fully invested book with no
+                                      # ability to reposition, which is a worse state than
+                                      # halted-and-cash. At 4.0 the trigger is a 4.4% move.
+                                      # HALT_NIGHT still stops new entries; it still does
+                                      # NOT flatten (see flatten_states).
+  weekly_loss_pct_nav: {value: 5.5, state: HALT_ACK_WEEKLY}  # G-8 (ranked ABOVE daily, r2-3)
+                                      # AMENDED from 4.0 with the daily breaker, or a
+                                      # 4.4% single session would trip the WEEKLY number
+                                      # first and the daily edit would have bought nothing.
+                                      # 5.5 and not the 7.0 first agreed, and not the 6.0
+                                      # I then wrote: `evaluate_breakers` ranks the $94,000
+                                      # floor (HALT_ACK, rank 3) ABOVE the weekly rung (rank
+                                      # 4), and a weekly loss is a percentage of a NAV that
+                                      # is not fixed. At 6.0% the rung is 93,996 against the
+                                      # frozen reference NAV of 99,996.19 — four dollars
+                                      # BELOW the floor, i.e. a rung that can never be the
+                                      # state reported. `test_the_shipped_ladder_is_reachable_in_order`
+                                      # is what found that, and it is why the number is
+                                      # tighter than the instruction rather than looser.
+                                      # The ladder this leaves, from NAV 100,426.93: amber
+                                      # -3.4%, daily -4.0%, weekly -5.5%, halt floor -6.4%,
+                                      # permanent -10.4%. Four warning levels inside 3.2% of
+                                      # NAV is the honest price of a 90% book, and it is the
+                                      # number to quote when someone asks what the amendment
+                                      # cost. Each rung is reachable in order; they are no
+                                      # longer separable by much.
+  drawdown_from_peak_pct: {value: 6.0, state: HALT_ACK}      # G-9 relative — UNCHANGED.
+  nav_floor_amber_usd: 97000                                 # G-23 — UNCHANGED, and the
+                                      # amber now sits 3.4% below NAV on a book that can
+                                      # move 4.4% in a day, so expect it to light.
+  nav_floor_halt_usd: 94000                                   # G-23, added r2-3 — UNCHANGED
+  nav_floor_stop_competition_usd: 90000                       # G-23 permanent — UNCHANGED
+                                      # Deliberately not touched, and this is the line the
+                                      # amendment stops short of. Everything above this file
+                                      # made deployment possible; these four numbers are what
+                                      # ends the run, and a 90% book reaches 90,000 on an
+                                      # 11% drawdown. Raising them would have converted a
+                                      # sizing decision into removing the only backstop, and
+                                      # 6.4% of room to the halt floor is the risk this
+                                      # operator chose to accept rather than to hide.
+  precedence: strict_rank_but_evaluate_all       # round-2 item 3: log every trigger,
+                                                 # precedence chooses the state only
+  flatten_states: [CIRCUIT_HALT_PLATFORM, STOP_COMPETITION]   # [DERIVED] the two
+      # states that end the run. Everything else halts *entries* and keeps the
+      # synthetic stops working: liquidating on a 2% daily loss would convert a
+      # modelled drawdown into a realised one, pay $1 a leg to do it, and re-enter
+      # the next night at the same size — a loss cycle with extra fees.
+      # AMBER/REDUCE_GROSS alert and trim; HALT_NIGHT/HALT_ACK* stop new entries.
+  free_buying_power_floor_pct_nav: 40             # G-20; formula in §9 below
+  buying_power_formula: "max_power_long - gross - hold"
+  buying_power_formula_verified: "max_power_long = balance + total_asset"   # §15.5 F5
+  short_cover_reserve: 0.5                        # G-21 (dormant; shorting is off).
+                                                  # T-9 answered the resting-sell
+                                                  # question: a sell reserves the
+                                                  # POSITION (qty 5 / qty_avbl 0),
+                                                  # so exits must cancel-and-verify
+                                                  # before re-pricing, never "amend".
+
+# ---------------------------------------------------------------- 6. Fail-closed (round-2 item 4)
+fail_closed:
+  on_unverified_nav: no_new_orders            # not "withhold metrics"
+  on_unverified_buying_power_formula: no_dependent_trading
+  on_formula_validation_failure: keep_guardrail_enabled_as_rejection
+  nav_risk_formula: "total_asset"   # was min(total_asset, balance + sum(mv)) while
+                                    # F4 was open. T-1 closed F4 (marks are live), and
+                                    # the min() had a real cost: with a resting buy it
+                                    # understates NAV by hold, so it could trip a
+                                    # drawdown breaker on an order we merely placed.
+  nav_formula_reconciliation_assert: "abs(total_asset - (balance + hold + long_mv - abs(short_mv))) < 0.01"
+  nav_mark_basis_verified: true       # T-1 CLOSED 22:25 SGT: long_mv tracked 5 x
+                                      # cur_price (1341.80 then 1342.55 against
+                                      # 1341.85 cost) -> total_asset carries LIVE
+                                      # marks; intraday breakers CAN see an open loss
+  nav_verified_formula: "total_asset = balance + hold + long_mv - abs(short_mv)"
+  nav_hold_is_asset_not_deduction: true
+  buying_power_evaluated_only_when_quiescent: true   # max_power_long is NOT expressible
+                                      # while an order rests -> non-quiescent reading
+                                      # = unverified = no new orders (fail closed)
+  on_any_guardrail_that_cannot_measure: reject
+
+# ---------------------------------------------------------------- 7. Signals (FR-2)
+signals:
+  beta_window_daily_returns: 60
+  setup_a:
+    requires_verified_catalyst: true
+    evidence_window: "[-1 session, decision_timestamp]"   # strictly causal (r2 item 5)
+    min_move_atr_pct: 1.5
+    min_abs_residual_atr_pct: 1.5
+    requires_directional_capital_flow: true
+    direction: continuation
+  setup_b:
+    requires_large_residual: true                          # NOT ~0 — round-1 issue 3
+    min_abs_residual_atr_pct: 1.5
+    requires_zero_verified_catalysts: true
+    direction: fade
+    reversion_target_atr_pct: 0.5
+    extension_invalidation_atr_pct: 1.0
+  market_explained_moves_route_to: regime_gate              # never a Setup B candidate
+  min_citations_per_candidate: 1
+  candidate_without_evidence: drop
+
+# ---------------------------------------------------------------- 8. Autonomy
+autonomy:
+  mode: auto_approved_within_shell          # D-1
+  plan_seal_time_sgt: "21:15"
+  execution_start_sgt: "22:30"
+  veto_window_sgt: ["21:15", "22:30"]
+  after_open_human_action: flatten_only     # AC-8, never a plan edit
+  plan_edit_path: standing_constraints_regenerate      # round-2 item 7
+  direct_plan_edit_requires_reseal: true
+  seal_is_over_file_bytes: true
+  review_skipped_gross_ladder_pct: [60, 40, 0]         # 1/2/3 unacknowledged nights
+  manual_flatten_script: scripts/flatten.py            # AC-8
+  shorting_allowed: false                                # G-28 — blocked on measurement,
+                                                         # not only on rules (§15.5 F8)
+
+# ---------------------------------------------------------------- 9. Window
+window:
+  trading_days_remaining: [nov18, nov19, nov20, nov23, nov24, nov25, nov27]
+  closed: [nov26]                          # Thanksgiving
+  half_sessions: {nov27: "13:00 ET close"}
+  no_new_positions_after: "2026-11-27T12:00:00-05:00"    # G-14 [DERIVED] from trading
+                                                         # window, NOT the Nov 30 deadline
+  gross_max_pct_by_nov27_close: 30
+  final_state_default: flat                # until E-1 states the valuation timestamp
+  submission_deadline: "2026-11-30"
+  finals: "2026-12-08"
+
+# ---------------------------------------------------------------- 10. Credits
+credits:
+  # ARCHITECTURE CORRECTION, found at implementation time (22:10 SGT, before any code):
+  # §5.6B assumed sentinel/watchdog/executor/gate could poll the MCP as "code, 0 credits".
+  # They cannot. The only trading path on this machine is the hosted MCP at
+  # https://mcp.moomoo.com/mcp (type: http, no token in settings.json — Qoder holds the
+  # auth), so ONLY an agent can call it. There is no `moomoo` CLI and no OpenD daemon
+  # installed. Moomoo's official agent-hub does document a legacy OpenD/CLI path
+  # (see ~/.qoder/skills/moomoo-skill/SKILL.md) which would restore free polling, but it
+  # needs credentials we do not have. Design to option A; switch if B lands.
+  monitoring_transport:
+    option_a_in_force: agent_deployment    # cheap-model poller, 15-min cadence
+    option_b_pursue: moomoo_opend_or_cli   # true 0-credit code polling; external creds needed
+    on_option_b_activated: set this field to code_and_recompute_budget
+    sentinel_cadence_minutes_option_a: 15
+    read_reply_max_age_seconds: 120   # [DERIVED] a file handoff cannot tell a fresh
+                                      # reading from last night's. Replies older than
+                                      # this are dropped at the start of a pass, which
+                                      # forces the agent run to fetch again — four
+                                      # reconcile windows, and the shortest span the
+                                      # 15-min cadence can still answer inside.
+    sentinel_cadence_minutes_option_b: 5
+    note: "PRD §5.6B's '~2-4 credits/night' was computed for option B and is invalid under option A; recalibrate at M0"
+  starting_balance_manual: null            # G-31 (1) HUMAN ENTERS from Qoder app
+  starting_balance_asof: null
+  reserve_locked: 375                      # 25%
+  total_spent_formula: "sum(usage)"        # G-31 corrected arithmetic (round-3 item 1)
+  estimated_remaining_formula: "B0 - total_spent"
+  projected_remaining_formula: "estimated_remaining - projected_nightly_burn"
+  seal_requires_projected_remaining_gte: 375
+  ledger_file: journal/credits.jsonl
+  nightly_model_run_cap: 30                # recalibrate at M0 calibration
+  exception_runs_per_night_max: 2          # G-24
+  no_auto_retry_failed_runs: true          # G-24
+  cache_scope: research_inputs_only        # G-25 — never quotes/positions/NAV/buying power
+  fallback_mode_on_exhaustion: documentation   # G-26
+  demo_must_cost_zero: true                # G-27
+  model_policy:                            # G-15a — price_factor is an 80x lever
+    radar: {model: qmodel_latest_preview, price_factor: 0.1, context: 200k}
+    journal: {model: qmodel_latest_preview, price_factor: 0.1, context: 200k}
+    never_inherit_default_model: true
+    max_price_factor_for_scheduled_runs: 0.5
+
+# ---------------------------------------------------------------- 11. Fees (round-3 item 3)
+fees:
+  per_order_usd_observed: 1.00             # [PLATFORM] §15.5 F3, 0.99/1.00
+  basis: fixed_confirmed_not_proportional   # T-10 CLOSED: 0.99 on $1,341.85 (7.4bp)
+                                      # and 0.99/1.00 on $268.29 (37bp) -> fixed per order
+  fee_basis_points_observed: {usd_268: 37, usd_1342: 7.4, usd_5000: 2.0}
+  market_order_fee_unknown: true      # market orders unsupported (T-2), so no data point
+  counted_in: cash_delta_not_fill_price    # G-30
+  round_trip_cost_model: entry + planned_exit + any_stop_legs + any_flatten
+  min_edge_vs_cost_ratio: 10               # reject if cost > 10% of expected edge
+  min_order_notional_usd: 1000             # G-29 [PREFERENCE] threshold
+  fill_price_model: touch_plus_slippage    # never the submitted limit (F2)
+
+# ---------------------------------------------------------------- 12. Statistics classes
+statistics:                                 # G-32 / AC-15 (round-3 item 2)
+  classes: [PLUMBING, ACTIVITY_MIN, STRATEGIC]
+  in_account_level_metrics: [PLUMBING, ACTIVITY_MIN, STRATEGIC]   # NAV, cumulative
+                                                     # return, drawdown, benchmark deltas,
+                                                     # runway gauges — all three, always
+  excluded_from_signal_level: [PLUMBING, ACTIVITY_MIN]
+  requires_account_to_strategy_reconciliation_line: true

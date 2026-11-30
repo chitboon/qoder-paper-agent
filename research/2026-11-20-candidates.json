@@ -1,0 +1,135 @@
+{
+ "schema": 1,
+ "mode": "instrumented",
+ "as_of_sgt": "2026-11-20T15:35:00+08:00",
+ "market_state": "CLOSED",
+ "observations": [],
+ "no_trade_reason": null,
+ "data_gaps": [
+  "Named by the operator and priced by the control plane, not proposed by the radar: the 2026-11-19 radar run came back blind (plan/radar.json, n_candidates=0) because the cloud session had no tape, so nothing upstream could name a basket. `price` on every leg below is the 2026-11-19 close the venue returned for `quote_cur_kline`, and `atr_pct` is Wilder-14 over the 60 bars in journal/bars/, which `cmd_plan` recomputes and overwrites. No number here was typed from memory.",
+  "`limit_price` is the reference print x 1.005 floored to the cent, which is the most marketable price the policy permits: entry_limit_offset_max_pct is 0.5 and `apply_leg_filters` compares with a 1e-9 tolerance, so a *rounded*-up 0.5% offset is itself a rejection (four of the six legs in the first draft of this file were refused for sitting a fraction of a cent high). The instruction is to deploy the book at the 22:30 SGT open, and an unmarketable limit is how last night's AAPL leg stayed alive and unfilled while the other four 'filled' in our journal and never reached the venue at all (see DECISIONS 2026-11-20 equity-fill finding). If the open gaps more than 0.5% above these prints the entries will not fill and the cash stays where it is; that is the intended failure, not a chase.",
+  "The book is unhedged on the way in. Net is long-only at ~89% of NAV against a market that has sold off for three sessions; the exit mechanism is each position's synthetic stop ladder (G-16), not an index put. The options bucket is already at 3.5% of its 5% cap with three legs held, so a new hedge leg would have displaced an equity leg under G-3 (3 held + 6 entries = the 9 names the amended concurrency cap allows).",
+  "No bid/ask on this venue (recorded before), so fillability is argued from the last print and the offset ceiling alone.",
+  "The ATRs below are the numbers `bars` measured off the 2026-11-19 close. They are higher than the ones printed on 2026-11-19 evening (SPY 1.36 to 1.54, CVX 2.03 to 2.55, XOM 2.60 to 2.74, JPM 2.03 to 2.28, AAPL 2.12 to 2.18) because the sell-off session is now inside the 14-day window. `cmd_plan` recomputes ATR from journal/bars/ and overwrites whatever this file claims, so the recomputation, not this text, is what sized the legs: every name still lands under the 3.33% break-even, so all six size at the 15% name cap and XOM is trimmed to 12.2% by the gross ceiling."
+ ],
+ "candidates": [
+  {
+   "symbol": "US.WMT",
+   "side": "buy",
+   "price": 126.04,
+   "atr_pct": 2.19,
+   "limit_price": 126.67,
+   "entry_zone": [124.78, 126.67],
+   "setup": "exposure-build-tranche-1",
+   "sector": "consumer_staples",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.5,
+   "mode": "instrumented",
+   "event": "2026-11-19 FY2027 Q3 report: revenue +5.2% to $188.8B, e-commerce +17%, full-year outlook raised (the radar's own dated catalyst, research/2026-11-19-candidates.json)",
+   "why": "The only watchlist name with a fresh, dated, company-specific catalyst, and the tape absorbed it: it opened 123.64 on the report, traded down to 123.27 and closed 126.04, only 1.0% below the prior close. Defensive, ATR 2.19%, so the gate sizes it at the per-name cap rather than at a volatility haircut.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "WMT daily bars 2026-08-27..2026-11-19, 60 rows, atr_pct 2.19 measured from journal/bars/US.WMT.json", "when": "2026-11-20"},
+    {"tool": "WebSearch", "title": "Walmart raises its full-year outlook as third-quarter e-commerce sales jump 17%", "when": "2026-11-19"}
+   ]
+  },
+  {
+   "symbol": "US.XOM",
+   "side": "buy",
+   "price": 147.85,
+   "atr_pct": 2.74,
+   "limit_price": 148.58,
+   "entry_zone": [146.37, 148.58],
+   "setup": "exposure-build-tranche-1",
+   "sector": "energy",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.45,
+   "mode": "instrumented",
+   "event": "No company event in the window. The measurable one is the tape: +6.25% over the five sessions to 2026-11-19 and +10.39% over twenty, while SPY is -1.06% over twenty.",
+   "why": "The strongest 5-day and 20-day name on the frozen list, and it is strong in the direction the market is moving: energy is where the money went during the Nov 17-19 risk-off. Buying the leader of the rotation rather than the falling index.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "XOM daily bars, close 147.85 on 2026-11-19, atr_pct 2.60", "when": "2026-11-20"},
+    {"tool": "quote_stock_quote", "title": "XOM last_price 147.85, matches the 2026-11-19 bar close (tape and bars agree)", "when": "2026-11-20"}
+   ]
+  },
+  {
+   "symbol": "US.CVX",
+   "side": "buy",
+   "price": 188.85,
+   "atr_pct": 2.55,
+   "limit_price": 189.79,
+   "entry_zone": [186.96, 189.79],
+   "setup": "exposure-build-tranche-1",
+   "sector": "energy",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.45,
+   "mode": "instrumented",
+   "event": "No company event in the window. Tape: +4.66% over five sessions, +9.85% over twenty, closing at 188.85 just under its 20-day high of 189.17.",
+   "why": "The same rotation as XOM at a third of the idiosyncratic distance from its high. Two energy names is 30% of NAV in one sector, which is above max_sector_pct_nav (35 is the number, and it is not enforced - see task #21); recorded here rather than hidden because it is the concentration this tranche actually carries.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "CVX daily bars, close 188.85 on 2026-11-19, 20-day high 189.17, atr_pct 2.55", "when": "2026-11-20"}
+   ]
+  },
+  {
+   "symbol": "US.JPM",
+   "side": "buy",
+   "price": 308.31,
+   "atr_pct": 2.28,
+   "limit_price": 309.85,
+   "entry_zone": [305.23, 309.85],
+   "setup": "exposure-build-tranche-1",
+   "sector": "financials",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.45,
+   "mode": "instrumented",
+   "event": "No company event in the window. Tape: +3.78% over five sessions, +6.72% over twenty; -2.88% on 2026-11-19, its worst single day of the fortnight, into the FOMC minutes.",
+   "why": "The financials leg of a defensive book: it took a mark-down on the macro day without a company catalyst, and it is the least volatile large-cap on the list after SPY (2.28% against the index's 1.54%). If the minutes repricing is the reason it fell, the position is buying the day the news was digested, not the day it broke.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "JPM daily bars, close 308.31 on 2026-11-19, atr_pct 2.28", "when": "2026-11-20"},
+    {"tool": "WebSearch", "title": "plan/radar.json records FOMC October-meeting minutes released Wed 2026-11-18 14:00 ET (date not confirmed on federalreserve.gov inside the radar's search budget)", "when": "2026-11-18"}
+   ]
+  },
+  {
+   "symbol": "US.AAPL",
+   "side": "buy",
+   "price": 265.96,
+   "atr_pct": 2.18,
+   "limit_price": 267.28,
+   "entry_zone": [263.3, 267.28],
+   "setup": "exposure-build-tranche-1",
+   "sector": "information_technology",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.4,
+   "mode": "instrumented",
+   "event": "No company event. Radar: -2.3% off its 20-day high and one of the two technically strongest names on the list, with no dated catalyst to trade (research/2026-11-19-candidates.json no_trade_reason).",
+   "why": "The cash-generative mega-cap of the drawdown: it is 1.2% off a 20-day high having fallen for three sessions with no company news, at 2.18% ATR. It is also the leg that failed to fill last night because the limit sat 1.05% below the market, which is what the 0.5% offset on this file's limit_price is meant to stop from happening again.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "AAPL daily bars, close 265.96 on 2026-11-19, 20-day high 270.83, atr_pct 2.18", "when": "2026-11-20"},
+    {"tool": "sim_trade_history_order_list", "title": "The 2026-11-19 AAPL leg (limit 268.03) is recorded in our own narrative as resting unfilled; the venue's history has no such order at all, which is the finding written up as PRD 15.14", "when": "2026-11-20"}
+   ]
+  },
+  {
+   "symbol": "US.SPY",
+   "side": "buy",
+   "price": 657.81,
+   "atr_pct": 1.54,
+   "limit_price": 661.09,
+   "entry_zone": [651.23, 661.09],
+   "setup": "exposure-build-tranche-1",
+   "sector": "broad_market_equity",
+   "expected_move_atr_pct": 0.5,
+   "rung_forecast": 1,
+   "confidence": 0.4,
+   "mode": "instrumented",
+   "event": "No company event by construction: -1.06% over twenty sessions, closing at 657.81 with the 20-day low at 651.23.",
+   "why": "The instruction is to put the money to work tonight, and the lowest-volatility instrument on the frozen list is the one that does it with the least name risk: 1.54% ATR means the whole position moves about as far in a day as one energy leg. It is also the only leg whose thesis is the index itself rather than a rotation, which is what a 90% book needs an anchor to.",
+   "refs": [
+    {"tool": "quote_cur_kline", "title": "SPY daily bars, close 657.81 on 2026-11-19, 20-day high 669.46, atr_pct 1.54", "when": "2026-11-20"}
+   ]
+  }
+ ]
+}

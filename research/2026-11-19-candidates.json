@@ -1,0 +1,41 @@
+{
+ "schema": 1,
+ "mode": "blind",
+ "as_of_sgt": "2026-11-19T23:09:19+08:00",
+ "market_state": "REGULAR",
+ "candidates": [
+  {
+   "symbol": "US.WMT",
+   "side": "buy",
+   "setup": "post-earnings-drift",
+   "event": "2026-11-19 FY2027 Q3 report: revenue +5.2% to $188.8B, e-commerce +17%, full-year outlook raised",
+   "why": "Walmart printed Q3 above the +3.0-3.75% net-sales guide it issued on 2026-08-20 and raised the FY27 outlook on the report morning, which is a dated, verified catalyst inside the next 48 hours on a name in the frozen universe.",
+   "refs": [
+    {
+     "tool": "WebSearch",
+     "title": "Walmart raises its full-year outlook as third-quarter e-commerce sales jump 17%",
+     "when": "2026-11-19"
+    },
+    {
+     "tool": "WebSearch",
+     "title": "Earnings Release (FY27 Q2) - the guidance WMT reported against: Q3 net sales +3.0% to 3.75%, adjusted operating income +2.0% to 4.0%",
+     "when": "2026-08-20"
+    }
+   ],
+   "entry_zone": null,
+   "stop_atr_mult": 1.0,
+   "confidence": 0.4
+  }
+ ],
+ "observations": [],
+ "no_trade_reason": "One candidate only. NVDA (-31.4% off its 20-day high, board investigation into the CEO announced 2026-11-09 and a sector selloff 2026-11-12) and UNH (-18.0%, CMS audit proposal 2026-11-17 then the proposed CRUSH rule 2026-11-18) are the week's largest moves, and both are fully catalyst-explained, which routes them to the regime gate rather than to setup_b; with shorting gated off (G-28) a long continuation into a name closing at its 5-day low is the only direction left and it is not a setup this shell recognises. AAPL (-2.3% off high) and AMZN (+3.8% on 2026-11-18) are the technically strongest names on the list and carry no dated catalyst, so the 48-hour rule keeps them out. 2026-11-20 is a macro day (revised Q3 GDP and personal income 08:30 ET, a Fed speaker 08:25 ET, U. Michigan 10:00 ET) with no watchlist reports left, so the index-level risk has no name-level event to trade against.",
+ "data_gaps": [
+  "Blind because of a price gap, not a tool gap: the moomoo connector answered this session for sim_trade_position_list, sim_trade_history_order_list and sim_trade_cash_info (replies journaled 23:00-23:02 SGT), but no current quote was obtained for any symbol, so no entry_zone may be published. The seal must price this leg from `cli bars`.",
+  "US.WMT has never been fetched: there is no journal/bars/US.WMT.json. A candidate whose bars are missing is dropped as 'ATR unmeasured' rather than sized from its own claim, so the 21:15 pass must run `python3 -m agent.cli bars --symbol US.WMT,US.QQQ,US.IWM,US.XLK,US.XLE,US.XLF,US.AVGO,US.AMD,US.NFLX,US.GS` before this candidate can become a leg.",
+  "market_state is derived from agent/tz.py (US regular session 22:30-05:00 SGT on a Thursday) and not read from quote_market_state, which did not answer from this session.",
+  "Every price, ATR and off-high figure behind this brief is a daily bar through 2026-11-18, not an intraday mark; the Nov 19 session was open while it was written.",
+  "No directional-capital-flow reading for WMT: quote_capital_flow was not obtained, so setup_a's `requires_directional_capital_flow` is unverified and confidence is held at 0.4 rather than higher.",
+  "US.ANT (first trading day 2026-11-19, offer $83.00) is on the observation list and cannot be sized (IPO_lt_60d_sessions, and wilder_atr_pct needs 15 bars it reaches around 2026-12-10); no tape reading was obtainable for it this session, so observations is empty rather than secondhand.",
+  "The 2026-11-19 23:05 policy amendment permits long PUT options (premium <= $500/order, expiry <= 2026-12-31), but no code in gate.py/executor.py/cli.py reads the options block and the universe check refuses a contract symbol, so no option leg is proposed here. If that becomes implementable, the two books worth writing about are NVDA and UNH - and the organisers' derivatives rules are still not in hand."
+ ]
+}

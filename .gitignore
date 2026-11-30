@@ -1,0 +1,20 @@
+journal/
+# .tmp_pass/ is where a pass stages the raw replies it is about to ingest. Same
+# reason as journal/: venue bytes, and an accidental `git add -A` would publish them.
+.tmp_pass/
+evidence/*
+!evidence/*.md
+__pycache__/
+*.pyc
+.env
+# evidence/ holds raw API JSON exports, which stay out; the .md notes in it are the
+# written evidence trail the rubric asks for, so those are tracked.
+# journal/ and plan/ stay ignored: they hold raw broker replies and can carry
+# identifiers the page must never repeat.
+# never commit raw account_authorized_trd_accs output — contains account card numbers
+# dashboard/ is TRACKED (DASHBOARD.md PX-5). The static-HTML decision was justified as
+# "git-diffable" and the twice-daily regeneration promised a day-over-day diff; neither
+# is true while the directory is ignored. `report.write()` now regenerates all three
+# artefacts from the journal alone and refuses to write any of them if a line trips
+# `report.find_secrets()`, which is what makes committing them defensible.
+plan/
